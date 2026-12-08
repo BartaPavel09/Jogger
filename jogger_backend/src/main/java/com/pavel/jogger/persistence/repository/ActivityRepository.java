@@ -70,6 +70,18 @@ public interface ActivityRepository extends JpaRepository<ActivityEntity, Long> 
     Long totalActivities(@Param("runnerId") Long runnerId);
 
     /**
+     * Calculates the total duration in seconds for all activities of a runner.
+     * @param runnerId The ID of the user.
+     * @return The sum of durationSec, or 0 if no runs exist.
+     */
+    @Query("""
+        SELECT COALESCE(SUM(a.durationSec), 0)
+        FROM ActivityEntity a
+        WHERE a.runner.id = :runnerId
+    """)
+    Long totalDurationSec(@Param("runnerId") Long runnerId);
+
+    /**
      * Retrieves paginated activities posted exclusively by runners that the given runner follows,
      * ordered by newest date and id first.
      */

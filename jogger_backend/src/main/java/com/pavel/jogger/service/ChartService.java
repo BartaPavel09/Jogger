@@ -39,14 +39,16 @@ public class ChartService {
     public List<ChartResponse> getRunnerStats(Long runnerId) {
         List<ChartResponse> charts = new ArrayList<>();
 
-        
         Double totalKmObj = activityRepository.totalDistance(runnerId);
         Long runsObj = activityRepository.totalActivities(runnerId);
+        Long totalSecObj = activityRepository.totalDurationSec(runnerId);
 
         double totalKm = (totalKmObj == null) ? 0.0 : totalKmObj;
         long runs = (runsObj == null) ? 0L : runsObj;
+        long totalMin = (totalSecObj == null) ? 0L : totalSecObj / 60L;
 
         charts.add(new ChartResponse("Total km", totalKm));
+        charts.add(new ChartResponse("Total time", (double) totalMin));
         charts.add(new ChartResponse("Total runs", (double) runs));
 
         return charts;

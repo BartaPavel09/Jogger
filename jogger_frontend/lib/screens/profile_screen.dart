@@ -133,7 +133,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             Text(
                               s.label == "Total km"
                                   ? "${s.value.toStringAsFixed(1)} km"
-                                  : "${s.value.toInt()}",
+                                  : s.label == "Total time"
+                                      ? "${s.value.toInt()} min"
+                                      : "${s.value.toInt()}",
                               style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,

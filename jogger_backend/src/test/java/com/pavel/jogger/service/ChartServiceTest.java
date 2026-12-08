@@ -10,16 +10,17 @@ import static org.mockito.Mockito.when;
 class ChartServiceTest {
 
     @Test
-    void getRunnerStats_returns_two_charts() {
+    void getRunnerStats_returns_three_charts() {
         ActivityRepository repo = mock(ActivityRepository.class);
 
         when(repo.totalDistance(1L)).thenReturn(10.0);
         when(repo.totalActivities(1L)).thenReturn(5L);
+        when(repo.totalDurationSec(1L)).thenReturn(3600L);
 
         ChartService service = new ChartService(repo);
 
         var charts = service.getRunnerStats(1L);
 
-        assertEquals(2, charts.size());
+        assertEquals(3, charts.size());
     }
 }
