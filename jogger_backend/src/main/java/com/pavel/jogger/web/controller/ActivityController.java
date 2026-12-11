@@ -66,7 +66,8 @@ public class ActivityController {
                         request.getDurationSec(),
                         request.getDate(),
                         request.getRoute(),
-                        request.getCalories()
+                        request.getCalories(),
+                        request.getRoutePoints()
                 )
         );
     }
@@ -92,7 +93,8 @@ public class ActivityController {
                         request.getDurationSec(),
                         request.getDate(),
                         request.getRoute(),
-                        request.getCalories()
+                        request.getCalories(),
+                        request.getRoutePoints()
                 )
         );
     }

@@ -29,6 +29,7 @@ CREATE TABLE `activities` (
   `distance_km` double NOT NULL,
   `duration_sec` int NOT NULL,
   `route` varchar(255) DEFAULT NULL,
+  `route_points` text DEFAULT NULL,
   `runner_id` bigint NOT NULL,
   PRIMARY KEY (`id`),
   KEY `FKo8fgr8n0m5tlfgpqf0ih452w3` (`runner_id`),

@@ -43,7 +43,8 @@ public class ActivityMapper {
                 entity.getRoute(),
                 pace,
                 runnerId,
-                runnerUsername
+                runnerUsername,
+                entity.getRoutePoints()
         );
     }
 }

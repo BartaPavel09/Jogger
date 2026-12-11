@@ -20,6 +20,8 @@ public class UpdateActivityRequest {
 
     private String route;
 
+    private String routePoints;
+
     @PositiveOrZero(message = "Calories must be positive or zero")
     private Integer calories;
 
@@ -39,6 +41,10 @@ public class UpdateActivityRequest {
 
     public String getRoute() {
         return route;
+    }
+
+    public String getRoutePoints() {
+        return routePoints;
     }
 
     public Integer getCalories() {

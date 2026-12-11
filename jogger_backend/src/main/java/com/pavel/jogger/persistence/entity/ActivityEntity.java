@@ -30,6 +30,9 @@ public class ActivityEntity {
 
     private String route;
 
+    @Column(name = "route_points", columnDefinition = "TEXT")
+    private String routePoints;
+
     private int calories;
 
     /**
@@ -94,6 +97,14 @@ public class ActivityEntity {
 
     public void setRoute(String route) {
         this.route = route;
+    }
+
+    public String getRoutePoints() {
+        return routePoints;
+    }
+
+    public void setRoutePoints(String routePoints) {
+        this.routePoints = routePoints;
     }
 
     public int getCalories() {

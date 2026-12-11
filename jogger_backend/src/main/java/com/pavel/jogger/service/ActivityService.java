@@ -51,6 +51,30 @@ public class ActivityService {
             String route,
             Integer calories
     ) {
+        return addActivity(runnerId, distanceKm, durationSec, date, route, calories, null);
+    }
+
+    /**
+     * Creates and saves a new activity for a specific runner, optionally storing map route coordinates.
+     * @param runnerId    The ID of the user performing the activity.
+     * @param distanceKm  Distance run in kilometers.
+     * @param durationSec Duration of the run in seconds.
+     * @param date        The date of the run.
+     * @param route       Optional description of the route taken.
+     * @param calories    Calories burned. If null, they are calculated automatically.
+     * @param routePoints Optional JSON array of [lat, lng] coordinates representing the run path.
+     * @return The saved ActivityEntity.
+     * @throws NotFoundException If the runnerId does not exist.
+     */
+    public ActivityEntity addActivity(
+            Long runnerId,
+            double distanceKm,
+            int durationSec,
+            LocalDate date,
+            String route,
+            Integer calories,
+            String routePoints
+    ) {
         RunnerEntity runner = runnerRepository.findById(runnerId)
                 .orElseThrow(() -> new NotFoundException("Runner not found"));
 
@@ -59,6 +83,7 @@ public class ActivityService {
         activity.setDurationSec(durationSec);
         activity.setDate(date);
         activity.setRoute(route);
+        activity.setRoutePoints(routePoints);
         activity.setRunner(runner);
 
         if (calories != null) {
@@ -127,12 +152,28 @@ public class ActivityService {
             String route,
             Integer calories
     ) {
+        return updateActivity(activityId, distanceKm, durationSec, date, route, calories, null);
+    }
+
+    /**
+     * Updates an existing activity including date and optional map route coordinates.
+     */
+    public ActivityEntity updateActivity(
+            Long activityId,
+            double distanceKm,
+            int durationSec,
+            LocalDate date,
+            String route,
+            Integer calories,
+            String routePoints
+    ) {
         ActivityEntity activity = getActivityById(activityId);
 
         activity.setDistanceKm(distanceKm);
         activity.setDurationSec(durationSec);
         if (date != null) activity.setDate(date);
         if (route != null) activity.setRoute(route);
+        if (routePoints != null) activity.setRoutePoints(routePoints);
 
         if (calories != null) {
             activity.setCalories(calories);

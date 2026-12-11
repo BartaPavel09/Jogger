@@ -20,15 +20,22 @@ public class ActivityResponse {
     private double pace;
     private Long runnerId;
     private String runnerUsername;
+    private String routePoints;
 
     public ActivityResponse(Long id, double distanceKm, int durationSec,
                             int calories, LocalDate date, String route, double pace) {
-        this(id, distanceKm, durationSec, calories, date, route, pace, null, null);
+        this(id, distanceKm, durationSec, calories, date, route, pace, null, null, null);
     }
 
     public ActivityResponse(Long id, double distanceKm, int durationSec,
                             int calories, LocalDate date, String route, double pace,
                             Long runnerId, String runnerUsername) {
+        this(id, distanceKm, durationSec, calories, date, route, pace, runnerId, runnerUsername, null);
+    }
+
+    public ActivityResponse(Long id, double distanceKm, int durationSec,
+                            int calories, LocalDate date, String route, double pace,
+                            Long runnerId, String runnerUsername, String routePoints) {
         this.id = id;
         this.distanceKm = distanceKm;
         this.durationSec = durationSec;
@@ -38,6 +45,7 @@ public class ActivityResponse {
         this.pace = pace;
         this.runnerId = runnerId;
         this.runnerUsername = runnerUsername;
+        this.routePoints = routePoints;
     }
 
     public Long getId() { return id; }
@@ -49,4 +57,5 @@ public class ActivityResponse {
     public double getPace() { return pace; }
     public Long getRunnerId() { return runnerId; }
     public String getRunnerUsername() { return runnerUsername; }
+    public String getRoutePoints() { return routePoints; }
 }
