@@ -1,3 +1,6 @@
+import 'package:latlong2/latlong.dart';
+import '../utils/route_utils.dart';
+
 class Activity {
   final int id;
   final double distanceKm;
@@ -5,6 +8,7 @@ class Activity {
   final int calories;
   final DateTime date;
   final String? route;
+  final String? routePoints;
   final double pace;
   final int? runnerId;
   final String? runnerUsername;
@@ -16,6 +20,7 @@ class Activity {
     required this.calories,
     required this.date,
     this.route,
+    this.routePoints,
     required this.pace,
     this.runnerId,
     this.runnerUsername,
@@ -29,11 +34,16 @@ class Activity {
       calories: json['calories'],
       date: DateTime.parse(json['date']),
       route: json['route'],
+      routePoints: json['routePoints'],
       pace: (json['pace'] as num).toDouble(),
       runnerId: json['runnerId'],
       runnerUsername: json['runnerUsername'] ?? json['username'],
     );
   }
+
+  List<LatLng> get parsedRoutePoints => RouteUtils.parsePoints(routePoints);
+
+  bool get hasRouteMap => parsedRoutePoints.isNotEmpty;
 
   String get durationFormatted {
     final minutes = durationSec ~/ 60;

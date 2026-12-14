@@ -126,17 +126,21 @@ class ApiService {
     double distance,
     int durationSec,
     DateTime date,
-    String? route,
-  ) async {
+    String? route, {
+    String? routePoints,
+  }) async {
     final url = Uri.parse('$baseUrl/runners/$runnerId/activities');
     final headers = await _getHeaders();
 
-    final body = {
+    final Map<String, dynamic> body = {
       'distanceKm': distance,
       'durationSec': durationSec,
       'date': date.toIso8601String().split('T')[0],
       'route': route ?? "Park Run",
     };
+    if (routePoints != null) {
+      body['routePoints'] = routePoints;
+    }
 
     final response = await http.post(
       url,
@@ -232,6 +236,7 @@ class ApiService {
     int durationSec,
     String route, {
     DateTime? date,
+    String? routePoints,
   }) async {
     final url = Uri.parse('$baseUrl/activities/$activityId');
     final headers = await _getHeaders();
@@ -243,6 +248,9 @@ class ApiService {
     };
     if (date != null) {
       payload['date'] = DateFormat('yyyy-MM-dd').format(date);
+    }
+    if (routePoints != null) {
+      payload['routePoints'] = routePoints;
     }
 
     final body = jsonEncode(payload);
