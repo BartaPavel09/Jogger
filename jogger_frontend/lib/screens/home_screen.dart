@@ -7,6 +7,7 @@ import 'profile_screen.dart';
 import 'feed_screen.dart';
 import 'leaderboard_screen.dart';
 import 'discover_screen.dart';
+import 'run_map_screen.dart';
 import '../widgets/activity_chart.dart';
 import '../widgets/calories_chart.dart';
 import '../widgets/weekly_chart.dart';
@@ -349,11 +350,21 @@ class _HomeScreenState extends State<HomeScreen> {
                 elevation: 2,
                 margin: const EdgeInsets.symmetric(vertical: 8),
                 child: ListTile(
+                  onTap: activity.hasRouteMap
+                      ? () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => RunMapScreen(activity: activity),
+                            ),
+                          )
+                      : null,
                   leading: CircleAvatar(
-                    backgroundColor: Colors.blue.shade50,
+                    backgroundColor: activity.hasRouteMap
+                        ? Colors.green.shade50
+                        : Colors.blue.shade50,
                     child: Icon(
-                      Icons.directions_run,
-                      color: Colors.blue,
+                      activity.hasRouteMap ? Icons.map : Icons.directions_run,
+                      color: activity.hasRouteMap ? Colors.green : Colors.blue,
                     ),
                   ),
                   title: Text(
@@ -367,9 +378,13 @@ class _HomeScreenState extends State<HomeScreen> {
                         "${activity.distanceKm} km • ${activity.durationSec ~/ 60} min • ${activity.calories} kcal",
                       ),
                       Text(
-                        formattedDate,
+                        activity.hasRouteMap
+                            ? "$formattedDate • Tap to view map"
+                            : formattedDate,
                         style: TextStyle(
-                          color: Colors.grey.shade600,
+                          color: activity.hasRouteMap
+                              ? Colors.blue.shade600
+                              : Colors.grey.shade600,
                           fontSize: 12,
                         ),
                       ),
@@ -378,12 +393,31 @@ class _HomeScreenState extends State<HomeScreen> {
                   trailing: Row(
                     mainAxisSize: MainAxisSize.min,
                     children: [
+                      if (activity.hasRouteMap)
+                        IconButton(
+                          icon: const Icon(
+                            Icons.map_outlined,
+                            size: 20,
+                            color: Colors.blue,
+                          ),
+                          tooltip: 'View Map',
+                          padding: const EdgeInsets.symmetric(horizontal: 4),
+                          constraints: const BoxConstraints(),
+                          onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => RunMapScreen(activity: activity),
+                            ),
+                          ),
+                        ),
                       IconButton(
                         icon: const Icon(
                           Icons.edit,
                           size: 20,
                           color: Colors.grey,
                         ),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        constraints: const BoxConstraints(),
                         onPressed: () => _editActivity(activity),
                       ),
                       IconButton(
@@ -392,6 +426,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           size: 20,
                           color: Colors.redAccent,
                         ),
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        constraints: const BoxConstraints(),
                         onPressed: () => _deleteActivity(activity.id),
                       ),
                     ],
