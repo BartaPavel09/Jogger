@@ -4,6 +4,7 @@ import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
 import '../services/route_service.dart';
+import '../utils/route_utils.dart';
 
 class RouteMapPicker extends StatefulWidget {
   final List<LatLng> initialPoints;
@@ -27,6 +28,7 @@ class _RouteMapPickerState extends State<RouteMapPicker> {
   late List<LatLng> _routePoints;
   StreamSubscription<Position>? _positionSubscription;
   bool _isTrackingGps = false;
+  bool _isStartingGps = false;
   bool _isLocating = false;
   bool _isRouting = false;
   bool _snapToRoads = true;
@@ -167,46 +169,70 @@ class _RouteMapPickerState extends State<RouteMapPicker> {
       if (mounted) setState(() => _isTrackingGps = false);
       return;
     }
+    if (_isStartingGps) return;
 
-    final allowed = await _ensureLocationPermission();
-    if (!allowed) return;
+    setState(() => _isStartingGps = true);
+    try {
+      final allowed = await _ensureLocationPermission();
+      if (!allowed || !mounted) return;
 
-    final current = await _getCurrentPositionWithFallback();
-    if (current == null) return;
+      final current = await _getCurrentPositionWithFallback();
+      if (current == null || !mounted) return;
 
-    final startPoint = LatLng(current.latitude, current.longitude);
-    _routeRequestId++;
-    setState(() {
-      _isTrackingGps = true;
-      _isRouting = false;
-      _waypoints = [..._waypoints, startPoint];
-    });
-    _emitRoutePoints([..._routePoints, startPoint]);
-    _mapController.move(startPoint, 16.0);
+      final startPoint = LatLng(current.latitude, current.longitude);
+      final shouldAddStart =
+          RouteUtils.shouldRecordGpsPoint(_waypoints, startPoint);
+      final updatedWaypoints =
+          shouldAddStart ? [..._waypoints, startPoint] : _waypoints;
+      final updatedRoute =
+          shouldAddStart ? [..._routePoints, startPoint] : _routePoints;
 
-    const settings = LocationSettings(
-      accuracy: LocationAccuracy.high,
-      distanceFilter: 5,
-    );
+      _routeRequestId++;
+      setState(() {
+        _isTrackingGps = true;
+        _isRouting = false;
+        _waypoints = updatedWaypoints;
+        _routePoints = updatedRoute;
+      });
+      if (shouldAddStart) {
+        widget.onPointsChanged(List<LatLng>.from(_routePoints));
+      }
+      _mapController.move(startPoint, 16.0);
 
-    _positionSubscription = Geolocator.getPositionStream(
-      locationSettings: settings,
-    ).listen(
-      (position) {
-        if (!mounted) return;
-        final next = LatLng(position.latitude, position.longitude);
-        setState(() => _waypoints = [..._waypoints, next]);
-        _emitRoutePoints([..._routePoints, next]);
-        _mapController.move(next, _mapController.camera.zoom);
-      },
-      onError: (e) {
-        if (!mounted) return;
-        _showMessage('GPS signal lost: $e');
-        _positionSubscription?.cancel();
-        _positionSubscription = null;
-        setState(() => _isTrackingGps = false);
-      },
-    );
+      const settings = LocationSettings(
+        accuracy: LocationAccuracy.high,
+        distanceFilter: 5,
+      );
+
+      _positionSubscription = Geolocator.getPositionStream(
+        locationSettings: settings,
+      ).listen(
+        (position) {
+          if (!mounted || !_isTrackingGps) return;
+          final next = LatLng(position.latitude, position.longitude);
+          // Skip duplicate or jittery readings from the GPS stream while standing still.
+          if (!RouteUtils.shouldRecordGpsPoint(_waypoints, next)) return;
+
+          final nextWaypoints = [..._waypoints, next];
+          final nextRoute = [..._routePoints, next];
+          setState(() {
+            _waypoints = nextWaypoints;
+            _routePoints = nextRoute;
+          });
+          widget.onPointsChanged(List<LatLng>.from(_routePoints));
+          _mapController.move(next, _mapController.camera.zoom);
+        },
+        onError: (e) {
+          if (!mounted) return;
+          _showMessage('GPS signal lost: $e');
+          _positionSubscription?.cancel();
+          _positionSubscription = null;
+          setState(() => _isTrackingGps = false);
+        },
+      );
+    } finally {
+      if (mounted) setState(() => _isStartingGps = false);
+    }
   }
 
   void _showMessage(String text) {
@@ -216,17 +242,10 @@ class _RouteMapPickerState extends State<RouteMapPicker> {
 
   List<Marker> _buildMarkers() {
     if (_waypoints.isEmpty) return [];
-    final markers = <Marker>[
-      Marker(
-        point: _waypoints.first,
-        width: 36,
-        height: 36,
-        alignment: Alignment.topCenter,
-        child: const Icon(Icons.location_on, color: Colors.green, size: 36),
-      ),
-    ];
+    final showFinish = RouteUtils.shouldShowFinishMarker(_waypoints);
+    final markers = <Marker>[];
 
-    if (_waypoints.length > 2 && !_isTrackingGps) {
+    if (_waypoints.length > 2 && !_isTrackingGps && showFinish) {
       for (int i = 1; i < _waypoints.length - 1; i++) {
         markers.add(
           Marker(
@@ -245,7 +264,17 @@ class _RouteMapPickerState extends State<RouteMapPicker> {
       }
     }
 
-    if (_waypoints.length > 1) {
+    markers.add(
+      Marker(
+        point: _waypoints.first,
+        width: 36,
+        height: 36,
+        alignment: Alignment.topCenter,
+        child: const Icon(Icons.location_on, color: Colors.green, size: 36),
+      ),
+    );
+
+    if (showFinish) {
       markers.add(
         Marker(
           point: _waypoints.last,
@@ -344,7 +373,7 @@ class _RouteMapPickerState extends State<RouteMapPicker> {
           crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             ElevatedButton.icon(
-              onPressed: _toggleGpsTracking,
+              onPressed: _isStartingGps ? null : _toggleGpsTracking,
               style: ElevatedButton.styleFrom(
                 backgroundColor: _isTrackingGps ? Colors.red : Colors.blue,
                 foregroundColor: Colors.white,

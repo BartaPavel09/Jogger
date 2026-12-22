@@ -124,6 +124,40 @@ void main() {
       expect(km, lessThan(1.1));
       expect(RouteUtils.calculateDistanceKm([points.first]), 0.0);
     });
+
+    test('shouldRecordGpsPoint filters duplicates and nearby GPS noise', () {
+      const start = LatLng(45.748900, 21.208700);
+      const twoMetersAway = LatLng(45.748918, 21.208700);
+      const tenMetersAway = LatLng(45.748990, 21.208700);
+
+      expect(RouteUtils.shouldRecordGpsPoint([], start), isTrue);
+      expect(RouteUtils.shouldRecordGpsPoint([start], start), isFalse);
+      expect(RouteUtils.shouldRecordGpsPoint([start], twoMetersAway), isFalse);
+      expect(RouteUtils.shouldRecordGpsPoint([start], tenMetersAway), isTrue);
+    });
+
+    test('shouldShowFinishMarker hides red pin until runner moves or completes a loop', () {
+      const start = LatLng(45.748900, 21.208700);
+      const twoMetersAway = LatLng(45.748918, 21.208700);
+      const threeMetersAway = LatLng(45.748927, 21.208700);
+      const tenMetersAway = LatLng(45.748990, 21.208700);
+      const fiftyMetersAway = LatLng(45.749350, 21.208700);
+
+      expect(RouteUtils.shouldShowFinishMarker([]), isFalse);
+      expect(RouteUtils.shouldShowFinishMarker([start]), isFalse);
+      expect(RouteUtils.shouldShowFinishMarker([start, start]), isFalse);
+      expect(RouteUtils.shouldShowFinishMarker([start, twoMetersAway]), isFalse);
+      expect(
+        RouteUtils.shouldShowFinishMarker([start, twoMetersAway, threeMetersAway]),
+        isFalse,
+      );
+      expect(RouteUtils.shouldShowFinishMarker([start, tenMetersAway]), isTrue);
+      // Loop run that ends back near start should still display the finish pin.
+      expect(
+        RouteUtils.shouldShowFinishMarker([start, fiftyMetersAway, twoMetersAway]),
+        isTrue,
+      );
+    });
   });
 }
 
