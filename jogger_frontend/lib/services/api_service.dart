@@ -10,7 +10,40 @@ import '../models/search_user.dart';
 import '../models/leaderboard_entry.dart';
 
 class ApiService {
-  static const String baseUrl = 'http://localhost:8080';
+  static const String _defaultBaseUrl = String.fromEnvironment(
+    'API_URL',
+    defaultValue: 'http://localhost:8080',
+  );
+  static const String _baseUrlKey = 'api_base_url';
+
+  static String baseUrl = _defaultBaseUrl;
+
+  static Future<void> loadBaseUrl() async {
+    final prefs = await SharedPreferences.getInstance();
+    final saved = prefs.getString(_baseUrlKey);
+    if (saved != null && saved.trim().isNotEmpty) {
+      baseUrl = _normalizeBaseUrl(saved);
+    }
+  }
+
+  static Future<void> setBaseUrl(String url) async {
+    final normalized = _normalizeBaseUrl(url);
+    baseUrl = normalized.isEmpty ? _defaultBaseUrl : normalized;
+    final prefs = await SharedPreferences.getInstance();
+    if (normalized.isEmpty || normalized == _defaultBaseUrl) {
+      await prefs.remove(_baseUrlKey);
+    } else {
+      await prefs.setString(_baseUrlKey, baseUrl);
+    }
+  }
+
+  static String _normalizeBaseUrl(String url) {
+    var trimmed = url.trim();
+    while (trimmed.endsWith('/')) {
+      trimmed = trimmed.substring(0, trimmed.length - 1);
+    }
+    return trimmed;
+  }
 
   Future<bool> login(String username, String password) async {
     final url = Uri.parse('$baseUrl/auth/login');

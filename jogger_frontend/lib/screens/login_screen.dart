@@ -17,6 +17,73 @@ class _LoginScreenState extends State<LoginScreen> {
   final _apiService = ApiService();
   bool _isLoading = false;
 
+  Future<void> _showServerUrlDialog() async {
+    final controller = TextEditingController(text: ApiService.baseUrl);
+    await showDialog(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Server URL'),
+        content: TextField(
+          controller: controller,
+          keyboardType: TextInputType.url,
+          autocorrect: false,
+          decoration: const InputDecoration(
+            labelText: 'Backend URL',
+            hintText: 'https://...trycloudflare.com',
+            helperText: 'Example: http://192.168.1.135:8080',
+            border: OutlineInputBorder(),
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () async {
+              await ApiService.setBaseUrl('');
+              if (ctx.mounted) Navigator.pop(ctx);
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Server URL reset to ${ApiService.baseUrl}'),
+                  ),
+                );
+              }
+            },
+            child: const Text('Reset'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () async {
+              final value = controller.text.trim();
+              if (value.isNotEmpty &&
+                  !value.startsWith('http://') &&
+                  !value.startsWith('https://')) {
+                ScaffoldMessenger.of(ctx).showSnackBar(
+                  const SnackBar(
+                    content: Text('URL must start with http:// or https://'),
+                  ),
+                );
+                return;
+              }
+              await ApiService.setBaseUrl(value);
+              if (ctx.mounted) Navigator.pop(ctx);
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Server URL set to ${ApiService.baseUrl}'),
+                  ),
+                );
+              }
+            },
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+  }
+
   Future<void> _handleLogin() async {
     setState(() => _isLoading = true);
 
@@ -31,7 +98,18 @@ class _LoginScreenState extends State<LoginScreen> {
       return;
     }
 
-    final success = await _apiService.login(username, password);
+    bool success = false;
+    try {
+      success = await _apiService.login(username, password);
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Cannot reach ${ApiService.baseUrl}')),
+        );
+      }
+      return;
+    }
 
     if (success) {
       final user = await _apiService.getCurrentUser();
@@ -66,7 +144,16 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Jogger Login')),
+      appBar: AppBar(
+        title: const Text('Jogger Login'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.settings),
+            tooltip: 'Server URL',
+            onPressed: _showServerUrlDialog,
+          ),
+        ],
+      ),
       body: Padding(
         padding: const EdgeInsets.all(16.0),
         child: Column(

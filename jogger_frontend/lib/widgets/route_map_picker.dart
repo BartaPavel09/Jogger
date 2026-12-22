@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
 import 'package:latlong2/latlong.dart';
+import '../services/route_service.dart';
 
 class RouteMapPicker extends StatefulWidget {
   final List<LatLng> initialPoints;
@@ -22,15 +23,20 @@ class _RouteMapPickerState extends State<RouteMapPicker> {
   static const LatLng _defaultCenter = LatLng(45.7489, 21.2087);
 
   final MapController _mapController = MapController();
-  late List<LatLng> _points;
+  late List<LatLng> _waypoints;
+  late List<LatLng> _routePoints;
   StreamSubscription<Position>? _positionSubscription;
   bool _isTrackingGps = false;
   bool _isLocating = false;
+  bool _isRouting = false;
+  bool _snapToRoads = true;
+  int _routeRequestId = 0;
 
   @override
   void initState() {
     super.initState();
-    _points = List<LatLng>.from(widget.initialPoints);
+    _waypoints = List<LatLng>.from(widget.initialPoints);
+    _routePoints = List<LatLng>.from(widget.initialPoints);
   }
 
   @override
@@ -40,31 +46,63 @@ class _RouteMapPickerState extends State<RouteMapPicker> {
     super.dispose();
   }
 
-  void _updatePoints(List<LatLng> newPoints) {
-    setState(() => _points = newPoints);
-    widget.onPointsChanged(List<LatLng>.from(_points));
+  void _emitRoutePoints(List<LatLng> routePoints) {
+    setState(() => _routePoints = routePoints);
+    widget.onPointsChanged(List<LatLng>.from(_routePoints));
+  }
+
+  Future<void> _updateWaypoints(List<LatLng> newWaypoints) async {
+    final requestId = ++_routeRequestId;
+    setState(() => _waypoints = newWaypoints);
+
+    if (!_snapToRoads || newWaypoints.length < 2) {
+      setState(() => _isRouting = false);
+      _emitRoutePoints(List<LatLng>.from(newWaypoints));
+      return;
+    }
+
+    setState(() => _isRouting = true);
+    final snapped = await RouteService.fetchStreetRoute(newWaypoints);
+    if (!mounted || requestId != _routeRequestId) return;
+
+    setState(() => _isRouting = false);
+    _emitRoutePoints(snapped);
   }
 
   void _handleMapTap(TapPosition tapPosition, LatLng point) {
     if (_isTrackingGps) return;
-    _updatePoints([..._points, point]);
+    _updateWaypoints([..._waypoints, point]);
   }
 
   void _undoPoint() {
-    if (_points.isEmpty) return;
-    _updatePoints(_points.sublist(0, _points.length - 1));
+    if (_waypoints.isEmpty) return;
+    _updateWaypoints(_waypoints.sublist(0, _waypoints.length - 1));
   }
 
   void _clearPoints() {
-    if (_points.isEmpty) return;
-    _updatePoints([]);
+    if (_waypoints.isEmpty && _routePoints.isEmpty) return;
+    _routeRequestId++;
+    setState(() {
+      _waypoints = [];
+      _isRouting = false;
+    });
+    _emitRoutePoints([]);
+  }
+
+  void _toggleSnapToRoads(bool value) {
+    setState(() => _snapToRoads = value);
+    if (_waypoints.length >= 2) {
+      _updateWaypoints(List<LatLng>.from(_waypoints));
+    }
   }
 
   Future<bool> _ensureLocationPermission() async {
     try {
       final serviceEnabled = await Geolocator.isLocationServiceEnabled();
       if (!serviceEnabled) {
-        _showMessage('Location services are disabled.');
+        _showMessage(
+          'Location services are disabled. Enable them in System Settings > Privacy & Security > Location Services.',
+        );
         return false;
       }
 
@@ -77,13 +115,33 @@ class _RouteMapPickerState extends State<RouteMapPicker> {
         return false;
       }
       if (permission == LocationPermission.deniedForever) {
-        _showMessage('Location permission permanently denied in settings.');
+        _showMessage(
+          'Location permission denied permanently. Enable Jogger in System Settings > Privacy & Security > Location Services.',
+        );
         return false;
       }
       return true;
     } catch (e) {
-      _showMessage('Location is not available on this device.');
+      _showMessage('Location unavailable: $e');
       return false;
+    }
+  }
+
+  Future<Position?> _getCurrentPositionWithFallback() async {
+    try {
+      return await Geolocator.getCurrentPosition(
+        locationSettings: const LocationSettings(
+          accuracy: LocationAccuracy.medium,
+          timeLimit: Duration(seconds: 10),
+        ),
+      );
+    } catch (e) {
+      try {
+        final lastKnown = await Geolocator.getLastKnownPosition();
+        if (lastKnown != null) return lastKnown;
+      } catch (_) {}
+      _showMessage('Could not get location: $e');
+      return null;
     }
   }
 
@@ -93,11 +151,10 @@ class _RouteMapPickerState extends State<RouteMapPicker> {
     try {
       final allowed = await _ensureLocationPermission();
       if (!allowed) return;
-      final position = await Geolocator.getCurrentPosition();
+      final position = await _getCurrentPositionWithFallback();
+      if (position == null) return;
       final target = LatLng(position.latitude, position.longitude);
       _mapController.move(target, 15.0);
-    } catch (_) {
-      _showMessage('Could not get current location.');
     } finally {
       if (mounted) setState(() => _isLocating = false);
     }
@@ -114,17 +171,18 @@ class _RouteMapPickerState extends State<RouteMapPicker> {
     final allowed = await _ensureLocationPermission();
     if (!allowed) return;
 
-    try {
-      final current = await Geolocator.getCurrentPosition();
-      final startPoint = LatLng(current.latitude, current.longitude);
-      _updatePoints([..._points, startPoint]);
-      _mapController.move(startPoint, 16.0);
-    } catch (_) {
-      _showMessage('Could not start GPS tracking.');
-      return;
-    }
+    final current = await _getCurrentPositionWithFallback();
+    if (current == null) return;
 
-    setState(() => _isTrackingGps = true);
+    final startPoint = LatLng(current.latitude, current.longitude);
+    _routeRequestId++;
+    setState(() {
+      _isTrackingGps = true;
+      _isRouting = false;
+      _waypoints = [..._waypoints, startPoint];
+    });
+    _emitRoutePoints([..._routePoints, startPoint]);
+    _mapController.move(startPoint, 16.0);
 
     const settings = LocationSettings(
       accuracy: LocationAccuracy.high,
@@ -137,12 +195,13 @@ class _RouteMapPickerState extends State<RouteMapPicker> {
       (position) {
         if (!mounted) return;
         final next = LatLng(position.latitude, position.longitude);
-        _updatePoints([..._points, next]);
+        setState(() => _waypoints = [..._waypoints, next]);
+        _emitRoutePoints([..._routePoints, next]);
         _mapController.move(next, _mapController.camera.zoom);
       },
-      onError: (_) {
+      onError: (e) {
         if (!mounted) return;
-        _showMessage('GPS signal lost. Stopped tracking.');
+        _showMessage('GPS signal lost: $e');
         _positionSubscription?.cancel();
         _positionSubscription = null;
         setState(() => _isTrackingGps = false);
@@ -156,20 +215,40 @@ class _RouteMapPickerState extends State<RouteMapPicker> {
   }
 
   List<Marker> _buildMarkers() {
-    if (_points.isEmpty) return [];
+    if (_waypoints.isEmpty) return [];
     final markers = <Marker>[
       Marker(
-        point: _points.first,
+        point: _waypoints.first,
         width: 36,
         height: 36,
         alignment: Alignment.topCenter,
         child: const Icon(Icons.location_on, color: Colors.green, size: 36),
       ),
     ];
-    if (_points.length > 1) {
+
+    if (_waypoints.length > 2 && !_isTrackingGps) {
+      for (int i = 1; i < _waypoints.length - 1; i++) {
+        markers.add(
+          Marker(
+            point: _waypoints[i],
+            width: 14,
+            height: 14,
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                shape: BoxShape.circle,
+                border: Border.all(color: Colors.blue, width: 2.5),
+              ),
+            ),
+          ),
+        );
+      }
+    }
+
+    if (_waypoints.length > 1) {
       markers.add(
         Marker(
-          point: _points.last,
+          point: _waypoints.last,
           width: 36,
           height: 36,
           alignment: Alignment.topCenter,
@@ -182,7 +261,7 @@ class _RouteMapPickerState extends State<RouteMapPicker> {
 
   @override
   Widget build(BuildContext context) {
-    final center = _points.isNotEmpty ? _points.last : _defaultCenter;
+    final center = _waypoints.isNotEmpty ? _waypoints.last : _defaultCenter;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -194,9 +273,22 @@ class _RouteMapPickerState extends State<RouteMapPicker> {
               'Route Map (optional)',
               style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
-            Text(
-              '${_points.length} ${_points.length == 1 ? 'point' : 'points'}',
-              style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+            Row(
+              children: [
+                if (_isRouting)
+                  const Padding(
+                    padding: EdgeInsets.only(right: 6),
+                    child: SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(strokeWidth: 2),
+                    ),
+                  ),
+                Text(
+                  '${_waypoints.length} ${_waypoints.length == 1 ? 'point' : 'points'}',
+                  style: TextStyle(color: Colors.grey.shade600, fontSize: 13),
+                ),
+              ],
             ),
           ],
         ),
@@ -204,7 +296,9 @@ class _RouteMapPickerState extends State<RouteMapPicker> {
         Text(
           _isTrackingGps
               ? 'Live GPS active — move to record your route.'
-              : 'Tap the map to plot Start, path, and Finish, or use live GPS.',
+              : _snapToRoads
+                  ? 'Tap Start and Finish (plus optional stops) — route snaps to streets.'
+                  : 'Tap the map to draw straight segments, or use live GPS.',
           style: TextStyle(color: Colors.grey.shade600, fontSize: 12),
         ),
         const SizedBox(height: 8),
@@ -228,17 +322,17 @@ class _RouteMapPickerState extends State<RouteMapPicker> {
                   urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
                   userAgentPackageName: 'com.pavel.jogger',
                 ),
-                if (_points.length > 1)
+                if (_routePoints.length > 1)
                   PolylineLayer(
                     polylines: [
                       Polyline(
-                        points: _points,
+                        points: _routePoints,
                         color: Colors.blue,
                         strokeWidth: 4.5,
                       ),
                     ],
                   ),
-                if (_points.isNotEmpty) MarkerLayer(markers: _buildMarkers()),
+                if (_waypoints.isNotEmpty) MarkerLayer(markers: _buildMarkers()),
               ],
             ),
           ),
@@ -247,6 +341,7 @@ class _RouteMapPickerState extends State<RouteMapPicker> {
         Wrap(
           spacing: 8,
           runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
             ElevatedButton.icon(
               onPressed: _toggleGpsTracking,
@@ -265,15 +360,20 @@ class _RouteMapPickerState extends State<RouteMapPicker> {
               icon: const Icon(Icons.gps_fixed, size: 18),
               label: const Text('Center'),
             ),
+            FilterChip(
+              label: const Text('Snap to streets'),
+              selected: _snapToRoads,
+              onSelected: _isTrackingGps ? null : _toggleSnapToRoads,
+            ),
             OutlinedButton.icon(
-              onPressed: (_points.isEmpty || _isTrackingGps) ? null : _undoPoint,
+              onPressed:
+                  (_waypoints.isEmpty || _isTrackingGps) ? null : _undoPoint,
               icon: const Icon(Icons.undo, size: 18),
               label: const Text('Undo'),
             ),
             OutlinedButton.icon(
-              onPressed: (_points.isEmpty || _isTrackingGps)
-                  ? null
-                  : _clearPoints,
+              onPressed:
+                  (_waypoints.isEmpty || _isTrackingGps) ? null : _clearPoints,
               icon: const Icon(Icons.delete_outline, size: 18),
               label: const Text('Clear'),
             ),
