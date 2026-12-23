@@ -23,17 +23,6 @@ public class ActivityResponse {
     private String routePoints;
 
     public ActivityResponse(Long id, double distanceKm, int durationSec,
-                            int calories, LocalDate date, String route, double pace) {
-        this(id, distanceKm, durationSec, calories, date, route, pace, null, null, null);
-    }
-
-    public ActivityResponse(Long id, double distanceKm, int durationSec,
-                            int calories, LocalDate date, String route, double pace,
-                            Long runnerId, String runnerUsername) {
-        this(id, distanceKm, durationSec, calories, date, route, pace, runnerId, runnerUsername, null);
-    }
-
-    public ActivityResponse(Long id, double distanceKm, int durationSec,
                             int calories, LocalDate date, String route, double pace,
                             Long runnerId, String runnerUsername, String routePoints) {
         this.id = id;

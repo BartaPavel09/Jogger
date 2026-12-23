@@ -39,11 +39,6 @@ public interface RunnerRepository extends JpaRepository<RunnerEntity, Long> {
     List<RunnerEntity> findByUsernameContainingIgnoreCaseAndIdNot(String query, Long excludeId);
 
     /**
-     * Finds runners whose username contains the given query (case-insensitive).
-     */
-    List<RunnerEntity> findByUsernameContainingIgnoreCase(String query);
-
-    /**
      * Returns all runners excluding a given runner ID.
      */
     List<RunnerEntity> findByIdNot(Long excludeId);

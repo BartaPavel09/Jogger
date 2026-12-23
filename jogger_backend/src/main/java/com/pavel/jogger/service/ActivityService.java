@@ -128,34 +128,6 @@ public class ActivityService {
     }
 
     /**
-     * Updates an existing activity.
-     * Recalculates calories if distance or weight logic changes.
-     */
-    public ActivityEntity updateActivity(
-            Long activityId,
-            double distanceKm,
-            int durationSec,
-            String route,
-            Integer calories
-    ) {
-        return updateActivity(activityId, distanceKm, durationSec, null, route, calories);
-    }
-
-    /**
-     * Updates an existing activity including date.
-     */
-    public ActivityEntity updateActivity(
-            Long activityId,
-            double distanceKm,
-            int durationSec,
-            LocalDate date,
-            String route,
-            Integer calories
-    ) {
-        return updateActivity(activityId, distanceKm, durationSec, date, route, calories, null);
-    }
-
-    /**
      * Updates an existing activity including date and optional map route coordinates.
      */
     public ActivityEntity updateActivity(

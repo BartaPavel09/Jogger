@@ -16,24 +16,10 @@ public interface UserFollowRepository extends JpaRepository<UserFollowEntity, Lo
 
     boolean existsByFollowerAndFollowed(RunnerEntity follower, RunnerEntity followed);
 
-    boolean existsByFollowerIdAndFollowedId(Long followerId, Long followedId);
-
-    Optional<UserFollowEntity> findByFollowerAndFollowed(RunnerEntity follower, RunnerEntity followed);
-
     Optional<UserFollowEntity> findByFollowerIdAndFollowedId(Long followerId, Long followedId);
-
-    void deleteByFollowerAndFollowed(RunnerEntity follower, RunnerEntity followed);
 
     void deleteByFollowerIdOrFollowedId(Long followerId, Long followedId);
 
-    List<UserFollowEntity> findByFollower(RunnerEntity follower);
-
-    List<UserFollowEntity> findByFollowerId(Long followerId);
-
     @Query("SELECT f.followed.id FROM UserFollowEntity f WHERE f.follower.id = :followerId")
     List<Long> findFollowedIdsByFollowerId(@Param("followerId") Long followerId);
-
-    long countByFollower(RunnerEntity follower);
-
-    long countByFollowed(RunnerEntity followed);
 }

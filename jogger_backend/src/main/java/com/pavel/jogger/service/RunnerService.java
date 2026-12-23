@@ -35,14 +35,6 @@ public class RunnerService {
     }
 
     /**
-     * Finds a runner by their username.
-     * Essential for the login process and the {@code /me} endpoint.
-     */
-    public Optional<RunnerEntity> getRunnerByUsername(String username) {
-        return runnerRepository.findByUsername(username);
-    }
-
-    /**
      * Updates specific fields of a runner's profile.
      * <p>
      * <b>Logic:</b> <br>

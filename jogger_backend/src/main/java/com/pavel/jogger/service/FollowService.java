@@ -76,13 +76,6 @@ public class FollowService {
     }
 
     /**
-     * Checks if a user is following another user.
-     */
-    public boolean isFollowing(Long followerId, Long targetUserId) {
-        return userFollowRepository.existsByFollowerIdAndFollowedId(followerId, targetUserId);
-    }
-
-    /**
      * Searches runners by username query and indicates whether the current user is following each result.
      *
      * @param currentRunnerId The ID of the currently logged-in user.
