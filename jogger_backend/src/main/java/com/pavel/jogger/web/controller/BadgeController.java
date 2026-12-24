@@ -3,6 +3,7 @@ package com.pavel.jogger.web.controller;
 import com.pavel.jogger.service.AccessService;
 import com.pavel.jogger.service.BadgeService;
 import com.pavel.jogger.web.dto.badge.BadgeResponse;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
@@ -39,12 +40,12 @@ public class BadgeController {
      * @throws com.pavel.jogger.web.exception.ForbiddenException If the user tries to view someone else's badges.
      */
     @GetMapping("/{id}/badges")
-    public List<BadgeResponse> getBadgesForRunner(
+    public ResponseEntity<List<BadgeResponse>> getBadgesForRunner(
             @PathVariable Long id,
             Authentication authentication
     ) {
         accessService.checkRunnerAccess(authentication, id);
-        return badgeService.getBadgesForRunner(id);
+        return ResponseEntity.ok(badgeService.getBadgesForRunner(id));
     }
 
     /**
@@ -59,11 +60,12 @@ public class BadgeController {
      * @throws com.pavel.jogger.web.exception.ForbiddenException If the user tries to modify someone else's badge state.
      */
     @PostMapping("/{id}/badges/seen")
-    public void markBadgesSeen(
+    public ResponseEntity<Void> markBadgesSeen(
             @PathVariable Long id,
             Authentication authentication
     ) {
         accessService.checkRunnerAccess(authentication, id);
         badgeService.markBadgesAsSeen(id);
+        return ResponseEntity.noContent().build();
     }
 }

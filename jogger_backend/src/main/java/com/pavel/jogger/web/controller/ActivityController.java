@@ -36,30 +36,31 @@ public class ActivityController {
      * Retrieves a list of all jogging activities for a specific runner.
      */
     @GetMapping("/runners/{id}/activities")
-    public List<ActivityResponse> getActivitiesForRunner(
+    public ResponseEntity<List<ActivityResponse>> getActivitiesForRunner(
             @PathVariable Long id,
             Authentication authentication
     ) {
         accessService.checkRunnerAccess(authentication, id);
 
-        return activityService.getActivitiesForRunner(id)
+        List<ActivityResponse> activities = activityService.getActivitiesForRunner(id)
                 .stream()
                 .map(ActivityMapper::toResponse)
                 .toList();
+        return ResponseEntity.ok(activities);
     }
 
     /**
      * Creates and saves a new activity for a specific runner.
      */
     @PostMapping("/runners/{id}/activities")
-    public ActivityResponse addActivity(
+    public ResponseEntity<ActivityResponse> addActivity(
             @PathVariable Long id,
             @Valid @RequestBody CreateActivityRequest request,
             Authentication authentication
     ) {
         accessService.checkRunnerAccess(authentication, id);
 
-        return ActivityMapper.toResponse(
+        ActivityResponse response = ActivityMapper.toResponse(
                 activityService.addActivity(
                         id,
                         request.getDistanceKm(),
@@ -70,13 +71,14 @@ public class ActivityController {
                         request.getRoutePoints()
                 )
         );
+        return ResponseEntity.ok(response);
     }
 
     /**
      * Updates an existing activity.
      */
     @PutMapping("/activities/{activityId}")
-    public ActivityResponse updateActivity(
+    public ResponseEntity<ActivityResponse> updateActivity(
             @PathVariable Long activityId,
             @Valid @RequestBody UpdateActivityRequest request,
             Authentication authentication
@@ -86,7 +88,7 @@ public class ActivityController {
 
         accessService.checkRunnerAccess(authentication, runnerId);
 
-        return ActivityMapper.toResponse(
+        ActivityResponse response = ActivityMapper.toResponse(
                 activityService.updateActivity(
                         activityId,
                         request.getDistanceKm(),
@@ -97,6 +99,7 @@ public class ActivityController {
                         request.getRoutePoints()
                 )
         );
+        return ResponseEntity.ok(response);
     }
 
     /**

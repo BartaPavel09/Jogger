@@ -5,6 +5,7 @@ import com.pavel.jogger.web.dto.auth.AuthResponse;
 import com.pavel.jogger.web.dto.auth.LoginRequest;
 import com.pavel.jogger.web.dto.auth.RegisterRequest;
 import jakarta.validation.Valid;
+import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -43,8 +44,8 @@ public class AuthController {
      * @return A ResponseEntity containing the JWT token wrapped in an AuthResponse object.
      */
     @PostMapping("/register")
-    public AuthResponse register(@RequestBody @Valid RegisterRequest req) {
-        return new AuthResponse(authService.register(req));
+    public ResponseEntity<AuthResponse> register(@RequestBody @Valid RegisterRequest req) {
+        return ResponseEntity.ok(new AuthResponse(authService.register(req)));
     }
 
     /**
@@ -56,7 +57,7 @@ public class AuthController {
      * @return A ResponseEntity containing the JWT token if credentials are valid.
      */
     @PostMapping("/login")
-    public AuthResponse login(@RequestBody @Valid LoginRequest req) {
-        return new AuthResponse(authService.login(req));
+    public ResponseEntity<AuthResponse> login(@RequestBody @Valid LoginRequest req) {
+        return ResponseEntity.ok(new AuthResponse(authService.login(req)));
     }
 }
