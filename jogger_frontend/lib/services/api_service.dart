@@ -200,11 +200,14 @@ class ApiService {
     }
   }
 
-  Future<bool> updateProfile(int userId, String email, double weight) async {
+  Future<bool> updateProfile(int userId, String email, double? weight) async {
     final url = Uri.parse('$baseUrl/runners/$userId');
     final headers = await _getHeaders();
 
-    final body = {'email': email, 'weight': weight};
+    final Map<String, dynamic> body = {'email': email};
+    if (weight != null) {
+      body['weight'] = weight;
+    }
 
     final response = await http.put(
       url,
